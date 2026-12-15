@@ -1,0 +1,262 @@
+[
+    {
+        "id":  1,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||phishing-test-site.example^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  2,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||malware-test-site.example^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  3,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||credential-harvest-demo.test^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  4,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||evil-paypal-verify.com^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  5,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||secure-apple-id-login.xyz^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  6,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||account-update-microsoft365.top^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  7,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||bankofamerica-login-security.online^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  8,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||chase-verify-billing.site^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  9,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||netflix-payment-expired.info^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  10,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||paypa1-resolution-center.xyz^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  11,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||amazon-order-refund-verify.top^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  12,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||micros0ft-sso-reauth.com^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  13,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||coinbase-wallet-recovery-alert.xyz^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  14,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||binance-kyc-unlock-portal.top^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  15,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||dhl-express-parcel-fee-claim.click^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  16,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||fedex-customs-clearance-pay.work^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  17,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||irs-tax-refund-claim-portal.loan^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  18,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||metamask-seed-verify-sync.xyz^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  19,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||steam-trade-gift-verify.top^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    },
+    {
+        "id":  20,
+        "priority":  10,
+        "action":  {
+                       "type":  "block"
+                   },
+        "condition":  {
+                          "urlFilter":  "||google-drive-shared-doc-auth.xyz^",
+                          "resourceTypes":  [
+                                                "main_frame"
+                                            ]
+                      }
+    }
+]

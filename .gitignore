@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Production build outputs
+dist/
+
+# Test artifacts and caches
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+
+# Logs and environment
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
