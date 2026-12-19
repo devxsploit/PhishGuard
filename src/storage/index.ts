@@ -176,10 +176,23 @@ class ExtensionStorageManager {
     return true;
   }
 
+  // Serialize history read/modify/write operations across simultaneous tab scans and clears.
+  private historyQueue = Promise.resolve();
+
+  private enqueueHistory(write: () => Promise<void>): Promise<void> {
+    const pending = this.historyQueue.then(write);
+    this.historyQueue = pending.catch(() => {});
+    return pending;
+  }
+
   /**
    * Records a completed scan into capped local history.
    */
-  async recordScan(scan: ScanResult): Promise<void> {
+  recordScan(scan: ScanResult): Promise<void> {
+    return this.enqueueHistory(() => this.appendScan(scan));
+  }
+
+  private async appendScan(scan: ScanResult): Promise<void> {
     const storage = await this.getStorage();
     const maxEntries = storage.settings.maxHistoryEntries || 50;
 
@@ -203,17 +216,13 @@ class ExtensionStorageManager {
    * Clears the scan history.
    */
   async clearHistory(): Promise<boolean> {
-    const storage = await this.getStorage();
-    storage.history = [];
-
-    if (this.isChromeStorageAvailable()) {
-      await new Promise<void>((resolve) => {
-        chrome.storage.local.set({ history: [] }, () => resolve());
-      });
-    } else {
-      this.inMemoryData.history = [];
-    }
-
+    await this.enqueueHistory(async () => {
+      if (this.isChromeStorageAvailable()) {
+        await chrome.storage.local.set({ history: [] });
+      } else {
+        this.inMemoryData.history = [];
+      }
+    });
     return true;
   }
 }

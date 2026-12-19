@@ -34,7 +34,7 @@ function signalFingerprint(signals: DomSignals): string {
 }
 
 function start(): void {
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let scanTimer: ReturnType<typeof setTimeout> | null = null;
   let lastSentFingerprint = '';
   let lastSentUrl = '';
 
@@ -43,7 +43,11 @@ function start(): void {
   }
 
   function reportIfChanged(signals: DomSignals): void {
-    if (!hasProactiveSignals(signals)) return;
+    if (!hasProactiveSignals(signals)) {
+      lastSentFingerprint = '';
+      lastSentUrl = '';
+      return;
+    }
 
     const url = window.location.href;
     const fingerprint = signalFingerprint(signals);
@@ -70,12 +74,15 @@ function start(): void {
     }
   }
 
-  // Initial inspection of the current document.
-  reportIfChanged(performInspection());
-
   // Respond to explicit scan requests from the popup or background worker.
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg: ExtensionMessage, _sender, sendResponse) => {
+      if (msg?.type === 'PROTECTION_CHANGED') {
+        settingsChanged = true;
+        setEnabled(msg.payload);
+        sendResponse({ success: true });
+        return false;
+      }
       if (msg && msg.type === 'INSPECT_PAGE_DOM') {
         const freshSignals = performInspection();
         sendResponse({ success: true, data: freshSignals });
@@ -89,24 +96,51 @@ function start(): void {
     });
   }
 
-  // Watch for dynamic Single Page Application (SPA) DOM additions and scenario switching.
+  // The next full inspection covers all changes during the cooldown.
+  let enabled = false;
+  let lastScan = -Infinity;
   const observer = new MutationObserver(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      const signals = performInspection();
-      reportIfChanged(signals);
-    }, 400);
+    observer.disconnect();
+    scanTimer = setTimeout(scan, Math.max(400, lastScan + 2500 - performance.now()));
   });
 
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', () => {
-      if (document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
-      }
+  function pause() {
+    observer.disconnect();
+    if (scanTimer !== null) clearTimeout(scanTimer);
+    scanTimer = null;
+  }
+
+  function scan() {
+    pause();
+    if (!enabled || document.hidden || !chrome.runtime?.id) return;
+    reportIfChanged(performInspection());
+    lastScan = performance.now();
+    observer.observe(document, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ['action', 'type', 'hidden'],
     });
   }
+
+  document.addEventListener('visibilitychange', scan);
+  window.addEventListener('pagehide', pause);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) scan();
+  });
+
+  // Manual popup requests still work when automatic protection is off.
+  function setEnabled(value: boolean) {
+    if (enabled === value) return;
+    lastSentFingerprint = '';
+    enabled = value;
+    scan();
+  }
+
+  let settingsChanged = false;
+  chrome.storage.local.get('settings').then(({ settings }) => {
+    if (!settingsChanged) setEnabled(settings?.protectionEnabled !== false);
+  }).catch(() => {
+    if (!settingsChanged) setEnabled(true);
+  });
 }
 
 // The service worker injects this bundle programmatically when a tab has no receiver.

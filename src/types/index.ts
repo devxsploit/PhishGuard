@@ -192,6 +192,7 @@ export type ExtensionMessage =
   | { type: 'SCAN_URL'; payload: { url: string; forceFresh?: boolean; domSignals?: DomSignals } }
   | { type: 'GET_CURRENT_TAB_STATUS'; payload?: { tabId?: number } }
   | { type: 'INSPECT_PAGE_DOM' }
+  | { type: 'PROTECTION_CHANGED'; payload: boolean }
   | { type: 'PAGE_DOM_INSPECTED'; payload: { url: string; domSignals: DomSignals } }
   | { type: 'GET_SETTINGS' }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<UserSettings> }

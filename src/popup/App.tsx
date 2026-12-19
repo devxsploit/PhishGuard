@@ -20,8 +20,7 @@ export const App: React.FC = () => {
   const [history, setHistory] = useState<ScanResult[]>([]);
 
   useEffect(() => {
-    loadPageStatus();
-    loadHistory();
+    void loadPageStatus().then(loadHistory);
   }, []);
 
   const sendMessageAsync = async <T,>(msg: ExtensionMessage): Promise<MessageResponse<T>> => {

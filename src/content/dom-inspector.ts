@@ -79,6 +79,73 @@ export const NON_CONTENT_ELEMENTS_SELECTOR = [
   '[data-phishguard-extension]',
 ].join(', ');
 
+const EXCLUDED_BODY_TEXT_SELECTOR = [NON_CONTENT_ELEMENTS_SELECTOR, USER_CONTENT_SELECTOR].join(', ');
+
+/** Read the same text as a filtered body clone without allocating a second DOM tree. */
+const phrases = [...URGENT_COERCIVE_PHRASES].sort((a, b) => b.length - a.length);
+
+function inspectBodyText(body: HTMLElement) {
+  const matches = new Set<string>();
+  let simulation = false;
+  let tail = '';
+  let buffer = '';
+  const chunkSize = 16384;
+
+  function flush() {
+    const text = tail + buffer.toLowerCase();
+    simulation ||= text.includes('educational test fixture');
+    for (const phrase of phrases) {
+      if (matches.has(phrase)) continue;
+      // Only evaluate matches ending in new text, with the preceding negation context intact.
+      let idx = text.indexOf(phrase, Math.max(0, tail.length - phrase.length + 1));
+      while (idx !== -1) {
+        if (!/\b(no|not|without|zero)\s*$/.test(text.slice(Math.max(0, idx - 15), idx))) {
+          matches.add(phrase);
+          break;
+        }
+        idx = text.indexOf(phrase, idx + 1);
+      }
+    }
+    tail = text.slice(-phrases[0].length - 15);
+    buffer = '';
+  }
+
+  let node: Node | null = body.firstChild;
+
+  while (node) {
+    if (node.nodeType === node.TEXT_NODE || node.nodeType === node.CDATA_SECTION_NODE) {
+      const value = node.nodeValue || '';
+      for (let i = 0; i < value.length;) {
+        const end = Math.min(value.length, i + chunkSize - buffer.length);
+        buffer += value.slice(i, end);
+        i = end;
+        if (buffer.length === chunkSize) flush();
+      }
+    }
+
+    const excludeChildren =
+      node.nodeType === node.ELEMENT_NODE && (node as Element).matches(EXCLUDED_BODY_TEXT_SELECTOR);
+
+    if (!excludeChildren && node.firstChild) {
+      node = node.firstChild;
+      continue;
+    }
+
+    // Advance to the next sibling, or climb out of the finished subtree.
+    while (node !== body && !node.nextSibling) {
+      node = node.parentNode!;
+    }
+    node = node === body ? null : node.nextSibling;
+  }
+
+  if (buffer) flush();
+  const detected: string[] = [];
+  for (const phrase of phrases) {
+    if (matches.has(phrase) && !detected.some(longer => longer.includes(phrase))) detected.push(phrase);
+  }
+  return { detected, simulation };
+}
+
 export function isZeroOpacity(style: string): boolean {
   return /(?:^|;|\s)opacity\s*:\s*0(?:\.0+)?(?:\s*!important)?(?:\s*;|\s*$)/i.test(style);
 }
@@ -291,44 +358,8 @@ export function inspectDom(doc: Document, currentUrlStr: string): DomSignals {
   }
 
   // 3. Urgent coercive language detection
-  const detectedUrgentPhrases: string[] = [];
-  let bodyText = '';
-  try {
-    if (doc.body) {
-      // Clone body and remove technical, inert, non-content, code, user messages, and extension elements
-      const clone = doc.body.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll(NON_CONTENT_ELEMENTS_SELECTOR).forEach((el) => el.remove());
-      clone.querySelectorAll(USER_CONTENT_SELECTOR).forEach((el) => el.remove());
-
-      bodyText = (clone.textContent || '').toLowerCase();
-    }
-
-    // Sort candidates by length descending to match specific, compound threat phrases first
-    const sortedCandidates = [...URGENT_COERCIVE_PHRASES].sort((a, b) => b.length - a.length);
-
-    for (const phrase of sortedCandidates) {
-      const idx = bodyText.indexOf(phrase);
-      if (idx !== -1) {
-        // Check for preceding negation (e.g. "no action required", "without action required")
-        const prefix = bodyText.slice(Math.max(0, idx - 15), idx).trim();
-        const isNegated =
-          prefix.endsWith('no') ||
-          prefix.endsWith('not') ||
-          prefix.endsWith('without') ||
-          prefix.endsWith('zero');
-
-        if (!isNegated) {
-          // Avoid double counting if this phrase is a substring of an already detected longer phrase
-          const isSubOfDetected = detectedUrgentPhrases.some((d) => d.includes(phrase));
-          if (!isSubOfDetected) {
-            detectedUrgentPhrases.push(phrase);
-          }
-        }
-      }
-    }
-  } catch {
-    // Text extraction error
-  }
+  const textSignals = doc.body ? inspectBodyText(doc.body) : { detected: [], simulation: false };
+  const detectedUrgentPhrases = textSignals.detected;
 
   // 4. Page title and brand-mismatch check
   const rawPageTitle = (doc.title || '').trim();
@@ -461,7 +492,7 @@ export function inspectDom(doc: Document, currentUrlStr: string): DomSignals {
   }
 
   // 6. Educational simulation marker
-  const isSimulation = !!doc.querySelector('[data-phishguard-simulation]') || bodyText.includes('educational test fixture');
+  const isSimulation = !!doc.querySelector('[data-phishguard-simulation]') || textSignals.simulation;
 
   return {
     hasPasswordField,

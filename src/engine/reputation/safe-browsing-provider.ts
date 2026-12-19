@@ -75,7 +75,6 @@ export class SafeBrowsingProvider implements ReputationProvider {
         signal: controller.signal,
       });
 
-      clearTimeout(timeoutId);
 
       if (!response.ok) {
         // Do not cache or report a failure as a clean result.
@@ -113,22 +112,32 @@ export class SafeBrowsingProvider implements ReputationProvider {
       };
 
       // Cache the completed outcome (including a clean answer) for a bounded period.
-      this.cache.set(lookupUrl, { result, timestamp: checkedAt });
+      this.remember(lookupUrl, { result, timestamp: checkedAt });
 
       return result;
     } catch {
       // Timeouts, offline mode, and malformed responses are all "unknown", not safe.
-      clearTimeout(timeoutId);
       return {
         findings: [],
         state: 'unavailable',
         detail: 'Safe Browsing lookup failed or timed out.',
       };
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
   async checkUrl(norm: NormalizedUrl): Promise<Finding[]> {
     return (await this.check(norm)).findings;
+  }
+
+  private remember(key: string, entry: CacheEntry): void {
+    this.cache.delete(key);
+    if (this.cache.size >= 256) {
+      const oldest = this.cache.keys().next();
+      if (!oldest.done) this.cache.delete(oldest.value);
+    }
+    this.cache.set(key, entry);
   }
 
   clearCache(): void {

@@ -34,7 +34,7 @@ PhishGuard uses a 4-layer defense pipeline:
 ```bash
 git clone https://github.com/devxsploit/PhishGuard.git
 cd PhishGuard
-npm install
+npm ci
 npm run build
 ```
 This generates the ready-to-load extension inside the `dist/` folder.
@@ -45,6 +45,12 @@ This generates the ready-to-load extension inside the `dist/` folder.
 3. Click **Load unpacked** (top-left).
 4. Select the **`dist`** folder inside `PhishGuard`.
 5. Pin **PhishGuard** from the Extensions toolbar icon for quick access.
+
+## Run the tests
+
+Run `npm test` to type-check and build the extension, test concurrent history updates, and run the content script on a synthetic page. The browser test uses an installed copy of Edge on Windows or Chrome elsewhere. Set `BROWSER_CHANNEL` to `chrome` or `msedge` to override the default.
+
+The test prints sampled JavaScript heap growth for comparison between runs. It does not measure total tab memory. After rebuilding, reload the unpacked extension and refresh existing tabs before testing manually.
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)

@@ -238,7 +238,11 @@ const suspiciousTabs = new Map<number, { url: string; result: ScanResult }>();
  * Evaluates navigation target and redirects to warning page if high risk or malicious.
  */
 async function handleNavigation(tabId: number, url: string): Promise<void> {
-  if (!url || !url.startsWith('http')) return;
+  if (!/^https?:\/\//i.test(url)) {
+    recentlyProcessed.delete(tabId);
+    suspiciousTabs.delete(tabId);
+    return;
+  }
 
   // Do not intercept warning page itself or extension pages
   const warningPageBase = chrome.runtime.getURL('warning.html');
@@ -250,7 +254,9 @@ async function handleNavigation(tabId: number, url: string): Promise<void> {
   if (last && last.url === url && now - last.timestamp < 3000) {
     return;
   }
-  recentlyProcessed.set(tabId, { url, timestamp: now });
+  const navigation = { url, timestamp: now };
+  recentlyProcessed.set(tabId, navigation);
+  suspiciousTabs.delete(tabId);
 
   // Check temporary session bypass
   if (await isSessionBypassed(url)) return;
@@ -266,6 +272,7 @@ async function handleNavigation(tabId: number, url: string): Promise<void> {
     // Record in history if meaningful
     await storageManager.recordScan(scanResult);
 
+    if (recentlyProcessed.get(tabId) !== navigation) return;
     if (shouldBlockNavigation(scanResult, storage.settings, false)) {
       suspiciousTabs.delete(tabId);
       blockTab(tabId, scanResult);
@@ -302,7 +309,7 @@ if (typeof chrome !== 'undefined' && chrome.webNavigation) {
     chrome.webNavigation.onCompleted.addListener(async (details) => {
       if (details.frameId !== 0) return;
       const entry = suspiciousTabs.get(details.tabId);
-      if (!entry) return;
+      if (!entry || entry.url !== details.url) return;
       suspiciousTabs.delete(details.tabId);
 
       try {
@@ -315,6 +322,7 @@ if (typeof chrome !== 'undefined' && chrome.webNavigation) {
           return;
         }
         const domSignals = await queryTabDomSignals(details.tabId);
+        if (recentlyProcessed.get(details.tabId)?.url !== entry.url) return;
         const hasInsecureAuth = entry.result.findings.some(
           (f) => f.id === 'INSECURE_HTTP_CREDENTIAL_FORM'
         );
@@ -396,6 +404,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
             const url = payload.url;
             const domSignals = payload.domSignals as DomSignals;
             const storage = await storageManager.getStorage();
+            if (!storage.settings.protectionEnabled) {
+              sendResponse({ success: true, data: null });
+              break;
+            }
             const result = await orchestrator.scan(url, storage.settings, domSignals);
             await storageManager.recordScan(result);
 
@@ -403,6 +415,11 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
             if (_sender.tab?.id) {
               const tabId = _sender.tab.id;
               const bypassed = await isSessionBypassed(url);
+              const current = await chrome.tabs.get(tabId).catch(() => undefined);
+              if (current?.url !== url || (current.pendingUrl && current.pendingUrl !== url)) {
+                sendResponse({ success: true, data: null });
+                break;
+              }
               if (shouldBlockNavigation(result, storage.settings, bypassed)) {
                 blockTab(tabId, result);
               } else if (
@@ -554,6 +571,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
               break;
             }
             const updated = await storageManager.updateSettings(updates as Partial<UserSettings>);
+            // Send only the toggle. A storage listener in every tab would receive history writes too.
+            if ('protectionEnabled' in updates) {
+              const tabs = await chrome.tabs.query({});
+              for (const tab of tabs) {
+                if (tab.id === undefined || tab.discarded) continue;
+                void chrome.tabs.sendMessage(tab.id, {
+                  type: 'PROTECTION_CHANGED', payload: updated.protectionEnabled,
+                }).catch(() => {}); // Browser pages have no receiver.
+              }
+            }
             await syncDnrPolicies(updated);
             sendResponse({ success: true, data: updated });
             break;

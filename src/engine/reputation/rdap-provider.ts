@@ -64,7 +64,6 @@ export class RdapDomainAgeProvider implements ReputationProvider {
         headers: { Accept: 'application/rdap+json, application/json' },
         signal: controller.signal,
       });
-      clearTimeout(timeoutId);
 
       if (!response.ok) {
         return {
@@ -94,7 +93,7 @@ export class RdapDomainAgeProvider implements ReputationProvider {
           checkedAt,
           detail: 'RDAP registration date unavailable.',
         };
-        this.cache.set(regDomain, { result: res, timestamp: checkedAt });
+        this.remember(regDomain, { result: res, timestamp: checkedAt });
         return res;
       }
 
@@ -136,20 +135,30 @@ export class RdapDomainAgeProvider implements ReputationProvider {
         checkedAt,
         detail: `RDAP domain age: ${ageDays} day(s)`,
       };
-      this.cache.set(regDomain, { result, timestamp: checkedAt });
+      this.remember(regDomain, { result, timestamp: checkedAt });
       return result;
     } catch {
-      clearTimeout(timeoutId);
       return {
         findings: [],
         state: 'unavailable',
         detail: 'RDAP lookup failed or timed out.',
       };
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
   async checkUrl(norm: NormalizedUrl): Promise<Finding[]> {
     return (await this.check(norm)).findings;
+  }
+
+  private remember(key: string, entry: RdapCacheEntry): void {
+    this.cache.delete(key);
+    if (this.cache.size >= 256) {
+      const oldest = this.cache.keys().next();
+      if (!oldest.done) this.cache.delete(oldest.value);
+    }
+    this.cache.set(key, entry);
   }
 
   clearCache(): void {

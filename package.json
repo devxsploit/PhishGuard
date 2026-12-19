@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node scripts/test-history.mjs && node scripts/test-content.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.16.0",
@@ -20,6 +21,8 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.7.3",
     "vite": "^6.1.0"
   }
